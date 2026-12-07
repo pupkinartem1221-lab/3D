@@ -93,7 +93,7 @@ print('walk cells',walk.sum(),'area m2',walk.sum()*CELL*CELL,'spawn',spawn)
 bandA=ndi.binary_dilation(count(0.15,0.9)>=4,iterations=1)
 bandB=ndi.binary_dilation(count(0.9,1.6)>=4,iterations=1)
 bandC=ndi.binary_dilation(count(1.6,2.5)>=4,iterations=1)
-bits=(walk*1|bandB*2|room*4|bandA*8|bandC*16).astype(np.uint8)
+bits=(obst*1|bandB*2|room*4|bandA*8|bandC*16).astype(np.uint8)
 json.dump({'x0':gx0,'z0':gz0,'cell':CELL,'w':W,'h':H,'spawn':spawn,'ceiling':2.78,
            'data':base64.b64encode(bits.tobytes()).decode()},open('out/nav.json','w'))
 img=np.zeros((H,W,3),np.uint8); img[room]=[60,60,60]; img[obst&room]=[200,60,60]; img[walk]=[90,190,90]

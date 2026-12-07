@@ -6,7 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
    Робот в квартире — 3D игра по скану реальной квартиры
    ========================================================= */
 
-const VERSION = 1;
+const VERSION = 2;
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 if (isTouch) document.body.classList.add('touch');
@@ -23,7 +23,13 @@ const CFG = {
   starCount: 12,
   highStarRatio: 0.34,
   ceiling: 2.7,
+  baseCeiling: 2.7,
+  robotRadius: 0.2,
 };
+// масштаб квартиры (робот остаётся прежнего размера)
+const SCALES = [1, 1.6, 2.2];
+let WORLD_SCALE = parseFloat(localStorage.getItem('robot3d_scale'));
+if (!SCALES.includes(WORLD_SCALE)) WORLD_SCALE = 1.6;
 
 // ---------- Renderer / scene ----------
 const canvas = $('game');
@@ -57,14 +63,76 @@ const loadGLTF = (url, key) => new Promise((res, rej) =>
   gltfLoader.load(url, res, (e) => { if (e.total) setProgress(key, e.loaded / e.total); }, rej));
 
 // ---------- Navigation grid ----------
-const NAV = { x0: 0, z0: 0, cell: 0.05, w: 0, h: 0, data: null, spawn: [0, 0] };
-const B_WALK = 1, B_MID = 2, B_ROOM = 4, B_LOW = 8, B_HIGH = 16;
-function cellBits(x, z) {
-  const i = Math.floor((x - NAV.x0) / NAV.cell), j = Math.floor((z - NAV.z0) / NAV.cell);
-  if (i < 0 || j < 0 || i >= NAV.w || j >= NAV.h) return 0;
-  return NAV.data[j * NAV.w + i];
+const NAV = { x0: 0, z0: 0, cell: 0.05, w: 0, h: 0, data: null, walk: null, spawn: [0, 0] };
+const B_OBST = 1, B_MID = 2, B_ROOM = 4, B_LOW = 8, B_HIGH = 16;
+function cellIndex(x, z) {
+  const S = WORLD_SCALE;
+  const i = Math.floor((x / S - NAV.x0) / NAV.cell), j = Math.floor((z / S - NAV.z0) / NAV.cell);
+  if (i < 0 || j < 0 || i >= NAV.w || j >= NAV.h) return -1;
+  return j * NAV.w + i;
 }
-const walkable = (x, z) => (cellBits(x, z) & B_WALK) !== 0;
+function cellBits(x, z) { const k = cellIndex(x, z); return k < 0 ? 0 : NAV.data[k]; }
+function walkable(x, z) { const k = cellIndex(x, z); return k >= 0 && NAV.walk[k] === 1; }
+
+// Пересчёт проходимой зоны под текущий масштаб: отступ от препятствий = радиус робота
+function buildWalk() {
+  const { w, h, data, cell } = NAV, S = WORLD_SCALE, n = w * h;
+  const r = CFG.robotRadius / (S * cell), ri = Math.ceil(r), r2 = r * r;
+  const offs = [];
+  for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) if (dx * dx + dy * dy <= r2) offs.push([dx, dy]);
+  const walk = new Uint8Array(n);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = j * w + i; if (!(data[k] & B_ROOM) || (data[k] & B_OBST)) continue;
+    let ok = 1;
+    for (const [dx, dy] of offs) {
+      const x = i + dx, y = j + dy;
+      if (x < 0 || y < 0 || x >= w || y >= h) { ok = 0; break; }
+      const b = data[y * w + x]; if ((b & B_OBST) || !(b & B_ROOM)) { ok = 0; break; }
+    }
+    walk[k] = ok;
+  }
+  // оставить самую большую связную область
+  const lab = new Int32Array(n).fill(-1), q = new Int32Array(n); let best = -1, bestSize = 0, id = 0;
+  for (let k0 = 0; k0 < n; k0++) {
+    if (!walk[k0] || lab[k0] >= 0) continue;
+    let qh = 0, qt = 0; q[qt++] = k0; lab[k0] = id;
+    while (qh < qt) {
+      const k = q[qh++], i = k % w, j = (k / w) | 0;
+      if (i > 0 && walk[k - 1] && lab[k - 1] < 0) { lab[k - 1] = id; q[qt++] = k - 1; }
+      if (i < w - 1 && walk[k + 1] && lab[k + 1] < 0) { lab[k + 1] = id; q[qt++] = k + 1; }
+      if (j > 0 && walk[k - w] && lab[k - w] < 0) { lab[k - w] = id; q[qt++] = k - w; }
+      if (j < h - 1 && walk[k + w] && lab[k + w] < 0) { lab[k + w] = id; q[qt++] = k + w; }
+    }
+    if (qt > bestSize) { bestSize = qt; best = id; }
+    id++;
+  }
+  for (let k = 0; k < n; k++) walk[k] = lab[k] === best ? 1 : 0;
+  // точка появления: клетка, дальше всего от препятствий
+  const dist = new Int32Array(n).fill(-1); let qh = 0, qt = 0;
+  for (let k = 0; k < n; k++) if (!walk[k]) { dist[k] = 0; q[qt++] = k; }
+  while (qh < qt) {
+    const k = q[qh++], i = k % w, j = (k / w) | 0, d = dist[k] + 1;
+    if (i > 0 && dist[k - 1] < 0) { dist[k - 1] = d; q[qt++] = k - 1; }
+    if (i < w - 1 && dist[k + 1] < 0) { dist[k + 1] = d; q[qt++] = k + 1; }
+    if (j > 0 && dist[k - w] < 0) { dist[k - w] = d; q[qt++] = k - w; }
+    if (j < h - 1 && dist[k + w] < 0) { dist[k + w] = d; q[qt++] = k + w; }
+  }
+  let bk = 0; for (let k = 0; k < n; k++) if (dist[k] > dist[bk]) bk = k;
+  NAV.walk = walk;
+  NAV.spawn = [(NAV.x0 + ((bk % w) + 0.5) * cell) * S, (NAV.z0 + (((bk / w) | 0) + 0.5) * cell) * S];
+  NAV.walkArea = bestSize * cell * cell * S * S;
+}
+
+function applyScale(S) {
+  WORLD_SCALE = S; localStorage.setItem('robot3d_scale', String(S));
+  CFG.ceiling = CFG.baseCeiling * S;
+  const f = 1 + (S - 1) * 0.3;
+  CFG.walkSpeed = 1.45 * f; CFG.runSpeed = 3.1 * f;
+  if (room) room.scale.setScalar(S);
+  buildWalk();
+  state.topDist = 6.2 * Math.pow(S, 0.8);
+  document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', parseFloat(b.dataset.s) === S));
+}
 
 // ---------- Game state ----------
 const state = {
@@ -159,14 +227,14 @@ function spawnStars() {
   // candidate cells: walkable with margin
   const cand = [];
   for (let j = 0; j < NAV.h; j += 2) for (let i = 0; i < NAV.w; i += 2) {
-    if (!(NAV.data[j * NAV.w + i] & B_WALK)) continue;
-    const x = NAV.x0 + (i + 0.5) * NAV.cell, z = NAV.z0 + (j + 0.5) * NAV.cell;
+    if (!NAV.walk[j * NAV.w + i]) continue;
+    const x = (NAV.x0 + (i + 0.5) * NAV.cell) * WORLD_SCALE, z = (NAV.z0 + (j + 0.5) * NAV.cell) * WORLD_SCALE;
     // require neighbors walkable (not hugging edge)
     if (!walkable(x + 0.15, z) || !walkable(x - 0.15, z) || !walkable(x, z + 0.15) || !walkable(x, z - 0.15)) continue;
     cand.push([x, z]);
   }
   const picked = [], sp = player.pos;
-  let tries = 0, minD = 1.05;
+  let tries = 0, minD = 1.05 * WORLD_SCALE;
   while (picked.length < CFG.starCount && tries < 6000) {
     tries++; if (tries % 1500 === 0) minD *= 0.85;
     const c = cand[(Math.random() * cand.length) | 0];
@@ -296,8 +364,8 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
 
 function zoom(f) {
-  if (state.camMode === 'third') state.dist = THREE.MathUtils.clamp(state.dist * f, 1.2, 4.5);
-  else state.topDist = THREE.MathUtils.clamp(state.topDist * f, 3, 10);
+  if (state.camMode === 'third') state.dist = THREE.MathUtils.clamp(state.dist * f, 1.2, 4.5 * Math.max(1, WORLD_SCALE * 0.8));
+  else state.topDist = THREE.MathUtils.clamp(state.topDist * f, 3, 10 * WORLD_SCALE);
 }
 
 // touch buttons
@@ -383,7 +451,9 @@ function startTimer() { if (!state.timerRunning && !state.finished) state.timerR
 // ---------- HUD / menu ----------
 const fmt = (t) => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; };
 function updateHUD() { $('starCount').textContent = `${state.collected}/${stars.length || CFG.starCount}`; }
-function bestTime() { const v = parseFloat(localStorage.getItem('robot3d_best')); return isFinite(v) && v > 0 ? v : null; }
+const bestKey = () => 'robot3d_best_' + WORLD_SCALE;
+function bestTime() { const v = parseFloat(localStorage.getItem(bestKey())); return isFinite(v) && v > 0 ? v : null; }
+const START_TEXT = $('menuText').innerHTML;
 function showMenu(mode) {
   $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
   $('ctrlTouch').classList.toggle('hidden', !isTouch); $('ctrlDesk').classList.toggle('hidden', isTouch);
@@ -391,7 +461,7 @@ function showMenu(mode) {
   $('btnRestart').classList.toggle('hidden', mode !== 'pause');
   $('iosTip').textContent = (isIOS && !isStandalone && !fsSupported)
     ? 'Совет: чтобы играть на весь экран на iPhone, нажми «Поделиться» → «На экран Домой».' : '';
-  if (mode === 'start') { $('menuTitle').textContent = 'Робот в квартире'; $('playLabel').textContent = 'Играть'; }
+  if (mode === 'start') { $('menuTitle').textContent = 'Робот в квартире'; $('playLabel').textContent = 'Играть'; $('menuText').innerHTML = START_TEXT; }
   if (mode === 'pause') { $('menuTitle').textContent = 'Пауза'; $('playLabel').textContent = 'Продолжить'; $('menuText').innerHTML = `Собрано звёзд: <b style="color:var(--gold)">${state.collected}/${stars.length}</b> · Время: ${fmt(state.time)}`; }
   if (mode === 'win') {
     $('menuTitle').textContent = '🎉 Победа!';
@@ -430,7 +500,7 @@ $('btnRestart').addEventListener('click', () => {
 function win() {
   state.finished = true; state.timerRunning = false;
   const b = bestTime();
-  if (state.time > 0.5 && (!b || state.time < b)) { localStorage.setItem('robot3d_best', String(state.time)); state.newRecord = true; }
+  if (state.time > 0.5 && (!b || state.time < b)) { localStorage.setItem(bestKey(), String(state.time)); state.newRecord = true; }
   sfx.win(); navigator.vibrate?.([30, 60, 30, 60, 80]);
   player.emote = 'Dance'; fadeTo('Dance', 0.3);
   setTimeout(() => { state.paused = true; showMenu('win'); }, 2600);
@@ -576,8 +646,9 @@ function camRayClear(from, to) {
     const b = cellBits(x, z);
     let hit = !(b & B_ROOM) || y > CFG.ceiling - 0.12 || y < 0.12;
     if (!hit) {
-      if (y < 0.9) hit = (b & B_LOW) !== 0 && !(b & B_WALK);
-      else if (y < 1.6) hit = (b & B_MID) !== 0;
+      const ys = y / WORLD_SCALE;
+      if (ys < 0.9) hit = (b & B_LOW) !== 0 && !walkable(x, z);
+      else if (ys < 1.6) hit = (b & B_MID) !== 0;
       else hit = (b & B_HIGH) !== 0;
     }
     if (hit) return Math.max(0.35, s - 0.18);
@@ -628,6 +699,16 @@ function loop() {
   renderer.render(scene, camera);
 }
 
+// ---------- Размер квартиры ----------
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  const S = parseFloat(b.dataset.s); if (S === WORLD_SCALE || !room) return;
+  sfx.click(); applyScale(S);
+  player.facing = Math.atan2(-NAV.spawn[0], -NAV.spawn[1]); state.yaw = player.facing + Math.PI;
+  resetGame(); state.curDist = state.dist;
+  if (state.menuMode === 'win' || state.menuMode === 'pause') showMenu('start');
+  else { const bt = bestTime(); $('bestText').textContent = bt ? `🏆 Рекорд: ${fmt(bt)}` : ''; }
+}));
+
 // ---------- Boot ----------
 async function boot() {
   try {
@@ -641,6 +722,7 @@ async function boot() {
     Object.assign(NAV, nav);
     const bin = atob(nav.data); NAV.data = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) NAV.data[i] = bin.charCodeAt(i);
+    buildWalk();
 
     // room
     room = roomG.scene;
@@ -653,6 +735,7 @@ async function boot() {
       }
     });
     scene.add(room);
+    applyScale(WORLD_SCALE);
 
     // robot
     robot = robotG.scene;
@@ -691,4 +774,4 @@ async function boot() {
 boot();
 
 // expose for debugging/tests
-window.__game = { state, player, NAV, camera, stars, toggleCam, doJump, doEmote, walkable };
+window.__game = { state, player, NAV, camera, stars, toggleCam, doJump, doEmote, walkable, applyScale, CFG, get scale() { return WORLD_SCALE; } };

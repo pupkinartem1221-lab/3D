@@ -56,6 +56,10 @@
   .controls{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;margin:18px auto 0;font-size:14px;max-width:400px;opacity:.9}
   .controls b{white-space:nowrap;color:var(--gold)}
   .tip{margin-top:14px;font-size:13px;opacity:.7}
+  .sizerow{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:14px;opacity:.95}
+  .seg{display:inline-flex;background:rgba(255,255,255,.08);border-radius:99px;padding:3px;border:1px solid rgba(255,255,255,.1)}
+  .seg button{border:0;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:14px;padding:7px 13px;border-radius:99px;cursor:pointer}
+  .seg button.on{background:linear-gradient(180deg,#ffd75e,#ffa51f);color:#2a1a00}
   .best{margin-top:12px;font-size:15px;color:var(--gold)}
 
   /* ---------- HUD ---------- */
@@ -113,6 +117,7 @@
   }
   @media (max-width:360px){ #btnSound{display:none} }
   @media (max-height:420px){
+    .sizerow{margin-top:10px}
     .actions{transform:scale(.85);transform-origin:bottom right}
     .card{padding:18px}
     .card h2{font-size:22px}
@@ -168,6 +173,9 @@
   <div class="card">
     <h2 id="menuTitle">Робот в квартире</h2>
     <p id="menuText">Собери все <b style="color:var(--gold)">★ звёзды</b> в квартире как можно быстрее. До некоторых нужно допрыгнуть!</p>
+    <div class="sizerow"><span>Размер квартиры:</span>
+      <div class="seg"><button data-s="1">Обычный</button><button data-s="1.6">Большой</button><button data-s="2.2">Огромный</button></div>
+    </div>
     <div class="best" id="bestText"></div>
     <button class="btn" id="btnPlay"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#2a1a00"/></svg><span id="playLabel">Играть</span></button><br>
     <button class="btn secondary hidden" id="btnRestart">Начать заново</button>
@@ -192,7 +200,7 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
-<script type="module" src="js/game.js?v=1"></script>
+<script type="module" src="js/game.js?v=2"></script>
 <noscript><div class="screen">Для игры нужен JavaScript.</div></noscript>
 </body>
 </html>
