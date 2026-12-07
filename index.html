@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Робот в квартире — 3D игра</title>
+<meta name="description" content="3D-игра в отсканированной квартире: управляй роботом и собирай звёзды. Работает на телефоне и компьютере.">
+<meta name="theme-color" content="#14121a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Робот 3D">
+<meta property="og:title" content="Робот в квартире — 3D игра">
+<meta property="og:description" content="Управляй роботом в 3D-скане настоящей квартиры и собирай звёзды. Работает на телефоне.">
+<meta property="og:image" content="https://pupkinartem1221-lab.github.io/3D/preview.jpg">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --gold:#ffc83d; --gold2:#ff9f1c; --ink:#fff; --glass:rgba(20,18,28,.55); --glass2:rgba(255,255,255,.12);
+    --sat:env(safe-area-inset-top,0px); --sar:env(safe-area-inset-right,0px);
+    --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#14121a;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+  body{position:fixed;inset:0}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+  .hidden{display:none!important}
+
+  /* ---------- overlays ---------- */
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;
+    padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal))}
+  #loader{background:radial-gradient(ellipse at 50% 40%,#2c2540 0%,#14121a 70%)}
+  .load-box{width:min(420px,86vw);text-align:center}
+  .logo{font-size:clamp(28px,6vw,44px);font-weight:800;letter-spacing:.5px;line-height:1.1}
+  .logo span{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{opacity:.7;margin-top:8px;font-size:15px}
+  .bar{margin-top:28px;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .2s}
+  #loadText{margin-top:10px;font-size:13px;opacity:.65}
+
+  #menu{background:rgba(10,8,16,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .card{width:min(520px,94vw);max-height:100%;overflow:auto;background:rgba(28,24,40,.88);border:1px solid rgba(255,255,255,.1);
+    border-radius:22px;padding:26px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .card h2{font-size:26px;margin-bottom:6px}
+  .card p{opacity:.8;line-height:1.45;font-size:15px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:inherit;font-weight:800;
+    font-size:20px;color:#2a1a00;padding:15px 38px;border-radius:99px;margin-top:20px;
+    background:linear-gradient(180deg,#ffd75e,#ffa51f);box-shadow:0 6px 0 #b86e00,0 10px 24px rgba(255,160,30,.35);transition:transform .08s}
+  .btn:active{transform:translateY(3px);box-shadow:0 3px 0 #b86e00}
+  .btn.secondary{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;font-size:16px;padding:12px 24px;margin-top:12px}
+  .controls{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;margin:18px auto 0;font-size:14px;max-width:400px;opacity:.9}
+  .controls b{white-space:nowrap;color:var(--gold)}
+  .tip{margin-top:14px;font-size:13px;opacity:.7}
+  .best{margin-top:12px;font-size:15px;color:var(--gold)}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .stat{position:absolute;top:calc(12px + var(--sat));left:calc(12px + var(--sal));display:flex;gap:8px}
+  .pill{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);
+    border-radius:99px;padding:8px 14px;font-weight:800;font-size:17px;display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+  .pill .star{color:var(--gold);font-size:19px}
+  .pill.bump{animation:bump .35s}
+  @keyframes bump{40%{transform:scale(1.18)}}
+  .topbtns{position:absolute;top:calc(12px + var(--sat));right:calc(12px + var(--sar));display:flex;gap:8px;pointer-events:auto}
+  .ibtn{width:46px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:var(--glass);color:#fff;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .ibtn svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ibtn:active{background:rgba(255,255,255,.25)}
+
+  /* touch controls */
+  #touch{position:fixed;inset:0;z-index:5;pointer-events:none}
+  #joy{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.08) 0,rgba(255,255,255,.16) 70%);border:2px solid rgba(255,255,255,.35);
+    opacity:.0;transition:opacity .15s}
+  #joy.on{opacity:1}
+  #joy.idle{opacity:.45}
+  #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,#d8d8e6);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  #joyHint{position:absolute;left:calc(26px + var(--sal));bottom:calc(20px + var(--sab));font-size:12px;opacity:.55;font-weight:600}
+  .actions{position:absolute;right:calc(18px + var(--sar));bottom:calc(18px + var(--sab));pointer-events:auto;width:200px;height:190px}
+  .abtn{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,18,28,.45);color:#fff;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-weight:800;font-size:11px;gap:2px;cursor:pointer;padding:0}
+  .abtn svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .abtn.press{background:rgba(255,200,61,.5);transform:scale(.94)}
+  #bJump{width:92px;height:92px;right:0;bottom:0;border-color:var(--gold)}
+  #bJump svg{width:38px;height:38px}
+  #bRun{width:64px;height:64px;right:104px;bottom:6px}
+  #bRun.active{background:rgba(255,200,61,.55);border-color:var(--gold)}
+  #bDance{width:58px;height:58px;right:96px;bottom:84px}
+  #bWave{width:58px;height:58px;right:20px;bottom:110px}
+
+  #toast{position:fixed;left:50%;top:calc(70px + var(--sat));transform:translateX(-50%);z-index:20;pointer-events:none;
+    background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;padding:10px 16px;font-weight:700;
+    font-size:15px;opacity:0;transition:opacity .3s;text-align:center;max-width:90vw}
+  #toast.show{opacity:1}
+  #rotate{position:fixed;left:50%;bottom:calc(230px + var(--sab));transform:translateX(-50%);z-index:9;background:var(--glass);
+    border-radius:12px;padding:8px 12px;font-size:13px;opacity:.85;pointer-events:none;white-space:nowrap}
+  @media (orientation:landscape){#rotate{display:none}}
+  @media (hover:hover) and (pointer:fine){#touch{display:none}}
+  body.touch #touch{display:block}
+  @media (max-width:480px){
+    .ibtn{width:38px;height:38px;border-radius:12px}
+    .ibtn svg{width:20px;height:20px}
+    .topbtns{gap:6px}
+    .pill{padding:6px 10px;font-size:15px;gap:5px}
+    .stat{gap:6px}
+  }
+  @media (max-width:360px){ #btnSound{display:none} }
+  @media (max-height:420px){
+    .actions{transform:scale(.85);transform-origin:bottom right}
+    .card{padding:18px}
+    .card h2{font-size:22px}
+    .controls{margin-top:10px;font-size:13px}
+    .btn{margin-top:12px;padding:12px 32px}
+  }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="stat">
+    <div class="pill" id="starPill"><span class="star">★</span><span id="starCount">0/12</span></div>
+    <div class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span id="timer">00:00</span></div>
+  </div>
+  <div class="topbtns">
+    <button class="ibtn" id="btnCam" title="Камера (C)" aria-label="Сменить камеру"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="ibtn" id="btnSound" title="Звук (M)" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndWave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="sndOff" class="hidden" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+    <button class="ibtn" id="btnFull" title="Полный экран (F)" aria-label="Полный экран"><svg viewBox="0 0 24 24"><path id="fsIn" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path id="fsOut" class="hidden" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+    <button class="ibtn" id="btnMenu" title="Пауза (Esc)" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+  </div>
+</div>
+
+<!-- Touch controls -->
+<div id="touch" class="hidden">
+  <div id="joy" class="idle"><div id="knob"></div></div>
+  <div id="joyHint">◀ тяни, чтобы идти ▶</div>
+  <div class="actions">
+    <button class="abtn" id="bJump" aria-label="Прыжок"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>ПРЫЖОК</button>
+    <button class="abtn" id="bRun" aria-label="Бег"><svg viewBox="0 0 24 24"><path d="M13 4l-3 7h5l-4 9"/></svg>БЕГ</button>
+    <button class="abtn" id="bDance" aria-label="Танец"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
+    <button class="abtn" id="bWave" aria-label="Привет"><svg viewBox="0 0 24 24"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6.5 6.5 0 0 1-5.2-2.6L3.6 15a1.6 1.6 0 0 1 2.5-2L7 14"/></svg></button>
+  </div>
+  <div id="rotate">↻ Поверни телефон, так удобнее</div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Loader -->
+<div id="loader" class="screen">
+  <div class="load-box">
+    <div class="logo">Робот <span>в квартире</span></div>
+    <div class="sub">Загружаю 3D-скан квартиры…</div>
+    <div class="bar"><i id="loadBar"></i></div>
+    <div id="loadText">0%</div>
+  </div>
+</div>
+
+<!-- Menu -->
+<div id="menu" class="screen hidden">
+  <div class="card">
+    <h2 id="menuTitle">Робот в квартире</h2>
+    <p id="menuText">Собери все <b style="color:var(--gold)">★ звёзды</b> в квартире как можно быстрее. До некоторых нужно допрыгнуть!</p>
+    <div class="best" id="bestText"></div>
+    <button class="btn" id="btnPlay"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#2a1a00"/></svg><span id="playLabel">Играть</span></button><br>
+    <button class="btn secondary hidden" id="btnRestart">Начать заново</button>
+    <div class="controls" id="ctrlTouch">
+      <b>Левая часть экрана</b><span>тяни: ходьба (сильнее — бег)</span>
+      <b>Правая часть</b><span>свайп: поворот камеры</span>
+      <b>Два пальца</b><span>щипок: приблизить или отдалить</span>
+      <b>Кнопки</b><span>прыжок, бег, танец, привет</span>
+    </div>
+    <div class="controls" id="ctrlDesk">
+      <b>WASD / стрелки</b><span>ходьба</span>
+      <b>Shift</b><span>бег</span>
+      <b>Пробел</b><span>прыжок</span>
+      <b>Мышь</b><span>зажми и тяни: камера, колесо: зум</span>
+      <b>1 / 2 / 3</b><span>танец, привет, класс 👍</span>
+      <b>C · F · M</b><span>камера · полный экран · звук</span>
+    </div>
+    <div class="tip" id="iosTip"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+<script type="module" src="js/game.js?v=1"></script>
+<noscript><div class="screen">Для игры нужен JavaScript.</div></noscript>
+</body>
+</html>
