@@ -1,0 +1,670 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0"
+  },
+  "accessors": [
+    {
+      "name": "main_1-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 9156,
+      "max": [
+        3.8178000450134277,
+        2.4216699600219727,
+        2.436609983444214
+      ],
+      "min": [
+        -3.938839912414551,
+        -0.12137000262737274,
+        -2.6966300010681152
+      ],
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "name": "main_1-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 9156,
+      "bufferView": 0,
+      "byteOffset": 12
+    },
+    {
+      "name": "main_1-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 9156,
+      "bufferView": 0,
+      "byteOffset": 24
+    },
+    {
+      "name": "main_1-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 41082,
+      "bufferView": 1,
+      "byteOffset": 0
+    },
+    {
+      "name": "main_2-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 60069,
+      "bufferView": 1,
+      "byteOffset": 82164
+    },
+    {
+      "name": "main_3-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 62175,
+      "bufferView": 1,
+      "byteOffset": 202304
+    },
+    {
+      "name": "main_4-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 55362,
+      "bufferView": 1,
+      "byteOffset": 326656
+    },
+    {
+      "name": "upper_1-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 12540,
+      "bufferView": 1,
+      "byteOffset": 437380
+    },
+    {
+      "name": "upper_2-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 19566,
+      "bufferView": 1,
+      "byteOffset": 462460
+    },
+    {
+      "name": "upper_3-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 8724,
+      "bufferView": 1,
+      "byteOffset": 501592
+    },
+    {
+      "name": "upper_4-Mesh_0_indices",
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 10617,
+      "bufferView": 1,
+      "byteOffset": 519040
+    },
+    {
+      "name": "main_2-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 12423,
+      "max": [
+        3.7507500648498535,
+        2.4524600505828857,
+        2.4834699630737305
+      ],
+      "min": [
+        -3.899669885635376,
+        -0.20709000527858734,
+        -2.662950038909912
+      ],
+      "bufferView": 2,
+      "byteOffset": 0
+    },
+    {
+      "name": "main_2-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 12423,
+      "bufferView": 2,
+      "byteOffset": 12
+    },
+    {
+      "name": "main_2-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 12423,
+      "bufferView": 2,
+      "byteOffset": 24
+    },
+    {
+      "name": "main_3-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 12860,
+      "max": [
+        3.736690044403076,
+        2.4918899536132812,
+        2.525470018386841
+      ],
+      "min": [
+        -3.771660089492798,
+        -0.19418999552726746,
+        -2.7091500759124756
+      ],
+      "bufferView": 3,
+      "byteOffset": 0
+    },
+    {
+      "name": "main_3-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 12860,
+      "bufferView": 3,
+      "byteOffset": 12
+    },
+    {
+      "name": "main_3-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 12860,
+      "bufferView": 3,
+      "byteOffset": 24
+    },
+    {
+      "name": "main_4-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 12076,
+      "max": [
+        3.661789894104004,
+        2.408179998397827,
+        2.5446999073028564
+      ],
+      "min": [
+        -3.906169891357422,
+        -0.19418999552726746,
+        -2.7328898906707764
+      ],
+      "bufferView": 4,
+      "byteOffset": 0
+    },
+    {
+      "name": "main_4-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 12076,
+      "bufferView": 4,
+      "byteOffset": 12
+    },
+    {
+      "name": "main_4-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 12076,
+      "bufferView": 4,
+      "byteOffset": 24
+    },
+    {
+      "name": "upper_1-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 2688,
+      "max": [
+        3.539900064468384,
+        2.9945199489593506,
+        2.3487000465393066
+      ],
+      "min": [
+        -3.613409996032715,
+        2.1735599040985107,
+        -2.708590030670166
+      ],
+      "bufferView": 5,
+      "byteOffset": 0
+    },
+    {
+      "name": "upper_1-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 2688,
+      "bufferView": 5,
+      "byteOffset": 12
+    },
+    {
+      "name": "upper_1-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 2688,
+      "bufferView": 5,
+      "byteOffset": 24
+    },
+    {
+      "name": "upper_2-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3904,
+      "max": [
+        3.589010000228882,
+        2.966049909591675,
+        2.4848599433898926
+      ],
+      "min": [
+        -3.620460033416748,
+        2.1247200965881348,
+        -2.6880300045013428
+      ],
+      "bufferView": 6,
+      "byteOffset": 0
+    },
+    {
+      "name": "upper_2-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3904,
+      "bufferView": 6,
+      "byteOffset": 12
+    },
+    {
+      "name": "upper_2-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 3904,
+      "bufferView": 6,
+      "byteOffset": 24
+    },
+    {
+      "name": "upper_3-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1846,
+      "max": [
+        3.5842599868774414,
+        2.997960090637207,
+        2.5181000232696533
+      ],
+      "min": [
+        -3.6087100505828857,
+        2.1614699363708496,
+        -2.511270046234131
+      ],
+      "bufferView": 7,
+      "byteOffset": 0
+    },
+    {
+      "name": "upper_3-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1846,
+      "bufferView": 7,
+      "byteOffset": 12
+    },
+    {
+      "name": "upper_3-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 1846,
+      "bufferView": 7,
+      "byteOffset": 24
+    },
+    {
+      "name": "upper_4-Mesh_0_positions",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 2309,
+      "max": [
+        3.4446001052856445,
+        2.9028100967407227,
+        2.469710111618042
+      ],
+      "min": [
+        -3.6048998832702637,
+        2.118069887161255,
+        -2.2798399925231934
+      ],
+      "bufferView": 8,
+      "byteOffset": 0
+    },
+    {
+      "name": "upper_4-Mesh_0_normals",
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 2309,
+      "bufferView": 8,
+      "byteOffset": 12
+    },
+    {
+      "name": "upper_4-Mesh_0_texcoords",
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 2309,
+      "bufferView": 8,
+      "byteOffset": 24
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 292992,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 292992,
+      "byteLength": 540276,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 833268,
+      "byteLength": 397536,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1230804,
+      "byteLength": 411520,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1642324,
+      "byteLength": 386432,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2028756,
+      "byteLength": 86016,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2114772,
+      "byteLength": 124928,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2239700,
+      "byteLength": 59072,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2298772,
+      "byteLength": 73888,
+      "byteStride": 32,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    },
+    {
+      "source": 3,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "room_tex1",
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_1.jpg"
+    },
+    {
+      "name": "room_tex2",
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_2.jpg"
+    },
+    {
+      "name": "room_tex3",
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_3.jpg"
+    },
+    {
+      "name": "room_tex4",
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_4.jpg"
+    }
+  ],
+  "buffers": [
+    {
+      "name": "room",
+      "uri": "room.bin",
+      "byteLength": 2372660
+    }
+  ],
+  "materials": [
+    {
+      "name": "Material_1",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      }
+    },
+    {
+      "name": "Material_2",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 1
+        }
+      }
+    },
+    {
+      "name": "Material_3",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 2
+        }
+      }
+    },
+    {
+      "name": "Material_4",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 3
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "main_1-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    },
+    {
+      "name": "main_2-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 11,
+            "NORMAL": 12,
+            "TEXCOORD_0": 13
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 4
+        }
+      ]
+    },
+    {
+      "name": "main_3-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 14,
+            "NORMAL": 15,
+            "TEXCOORD_0": 16
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 5
+        }
+      ]
+    },
+    {
+      "name": "main_4-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 17,
+            "NORMAL": 18,
+            "TEXCOORD_0": 19
+          },
+          "mode": 4,
+          "material": 3,
+          "indices": 6
+        }
+      ]
+    },
+    {
+      "name": "upper_1-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 20,
+            "NORMAL": 21,
+            "TEXCOORD_0": 22
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 7
+        }
+      ]
+    },
+    {
+      "name": "upper_2-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 23,
+            "NORMAL": 24,
+            "TEXCOORD_0": 25
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 8
+        }
+      ]
+    },
+    {
+      "name": "upper_3-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 26,
+            "NORMAL": 27,
+            "TEXCOORD_0": 28
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 9
+        }
+      ]
+    },
+    {
+      "name": "upper_4-Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 29,
+            "NORMAL": 30,
+            "TEXCOORD_0": 31
+          },
+          "mode": 4,
+          "material": 3,
+          "indices": 10
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "main_1",
+      "mesh": 0
+    },
+    {
+      "name": "main_2",
+      "mesh": 1
+    },
+    {
+      "name": "main_3",
+      "mesh": 2
+    },
+    {
+      "name": "main_4",
+      "mesh": 3
+    },
+    {
+      "name": "upper_1",
+      "mesh": 4
+    },
+    {
+      "name": "upper_2",
+      "mesh": 5
+    },
+    {
+      "name": "upper_3",
+      "mesh": 6
+    },
+    {
+      "name": "upper_4",
+      "mesh": 7
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "scene": 0
+}

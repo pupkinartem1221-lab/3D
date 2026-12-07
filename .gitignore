@@ -1,2 +1,9 @@
 model/
 __pycache__/
+build/
+*.apk
+*.idsig
+*.keystore
+android/.godot/
+android/override.cfg
+node_modules

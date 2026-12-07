@@ -1,0 +1,4 @@
+{"src":"/home/user/.cache/human","out":"/home/user/3D/android/assets/character/player.glb",
+ "morphs":{"gender_male":1.0,"muscle_max":0.25,"height_tall":0.3},
+ "clothes":["hoodie","jeans","shoes"],"hair":"hair_short02.glb","hairColor":null,
+ "colors":{"hoodie":"#3c4250","jeans":"#2e4a6e","shoes":"#e8e8e8"}}
