@@ -35,6 +35,18 @@ var current_lights := -1
 var autotest := false
 
 
+const LOAD_PATHS := ["res://assets/room/room.gltf", "res://assets/character/player.glb"]
+const CINE_LEN := 10.6
+
+var music_load: AudioStreamPlayer
+var music_cine: AudioStreamPlayer
+var cine_t := -1.0
+var cine_keys: Array = []
+var _loaded := false
+var _intro_started := false
+var _load_t := 0.0
+
+
 func _ready() -> void:
 	autotest = OS.get_cmdline_user_args().has("--autotest")
 	_setup_input_map()
@@ -42,9 +54,51 @@ func _ready() -> void:
 	add_child(ui)
 	ui.play_pressed.connect(_on_play)
 	ui.quit_pressed.connect(func(): get_tree().quit())
-	# дать отрисоваться экрану загрузки
-	await get_tree().process_frame
-	await get_tree().process_frame
+	ui.skip_pressed.connect(_skip_cinematic)
+	ui.replay_intro_pressed.connect(_replay_intro)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(Settings.volume, 0.0001)))
+	music_load = AudioStreamPlayer.new()
+	var ml := load("res://assets/audio/intro_load.wav") as AudioStreamWAV
+	ml.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	ml.loop_begin = 0
+	ml.loop_end = int(ml.get_length() * ml.mix_rate)
+	music_load.stream = ml
+	music_load.volume_db = -4.0
+	add_child(music_load)
+	music_cine = AudioStreamPlayer.new()
+	music_cine.stream = load("res://assets/audio/intro_cine.wav")
+	add_child(music_cine)
+	music_load.play()
+	# фоновая (поточная) загрузка тяжёлых ресурсов — заставка в это время анимируется
+	for path in LOAD_PATHS:
+		ResourceLoader.load_threaded_request(path, "", false)
+
+
+func _poll_loading(delta: float) -> void:
+	_load_t += delta
+	var total := 0.0
+	var done := true
+	for path in LOAD_PATHS:
+		var prog := []
+		var st := ResourceLoader.load_threaded_get_status(path, prog)
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			total += 1.0
+		else:
+			done = false
+			total += float(prog[0]) if prog.size() > 0 else 0.0
+			if st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				push_error("load failed: " + path)
+	ui.set_progress(minf(total / LOAD_PATHS.size() * 0.85, 0.85))
+	if done:
+		_loaded = true
+		for path in LOAD_PATHS:
+			ResourceLoader.load_threaded_get(path)
+		_build_world()
+
+
+func _build_world() -> void:
+	if autotest:
+		await _shot("00a_loading")
 	_setup_environment()
 	_load_room()
 	_spawn_player()
@@ -61,11 +115,135 @@ func _ready() -> void:
 	touch.set_visible_controls(false)
 	Settings.changed.connect(apply_settings)
 	apply_settings()
-	await get_tree().process_frame
-	ui.hide_loading()
-	ui.show_menu(false)
+	_prepare_cinematic()
+	rig.set_mode(CameraRig.Mode.CINEMATIC)
+	_cine_camera(0.0)
+	# прогрев шейдеров за непрозрачной заставкой
+	ui.set_progress(0.95)
+	for i in 6:
+		await get_tree().process_frame
+	while _load_t < 3.6:          # дать заставке «раскрыться» даже на быстрых телефонах
+		_load_t += get_process_delta_time()
+		await get_tree().process_frame
+	ui.set_progress(1.0)
+	while not ui.progress_done():
+		await get_tree().process_frame
+	await get_tree().create_timer(0.35).timeout
+	_start_cinematic()
 	if autotest:
 		_run_autotest()
+
+
+# ------------------------------------------------------------------ кинематографическая заставка
+func _prepare_cinematic() -> void:
+	var s := current_scale
+	var sp: Array = meta["spawn"]
+	var spawn := Vector3(sp[0], 0.0, sp[1])
+	var head := spawn * s + Vector3(0, 1.0, 0)
+	var keys := [
+		[Vector3(-2.7, 1.9, -1.85), Vector3(0.6, 0.9, 0.5) * s],
+		[Vector3(-1.3, 1.55, -1.85), Vector3(1.6, 0.85, 0.3) * s],
+		[Vector3(0.5, 2.2, -1.75), head],
+		[Vector3(-0.3, 2.35, -0.55), head + Vector3(0, 0.3, 0)],
+	]
+	cine_keys = []
+	for k in keys:
+		var pos: Vector3 = k[0] * s
+		if not rig.inside(pos, 0.1):
+			pos = _nearest_inside(pos)
+		cine_keys.append([pos, k[1]])
+	# финальная точка — позиция «орбитальной» камеры за спиной персонажа
+	var yaw: float = player.facing + PI
+	var pivot: Vector3 = player.global_position + Vector3(0, 1.48, 0)
+	var back := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -0.2)) * Vector3(0, 0, 1)
+	var l: float = rig._safe_length(pivot, back, 3.0)
+	cine_keys.append([pivot + back * l, pivot])
+
+
+func _nearest_inside(p: Vector3) -> Vector3:
+	var c: Vector3 = player.global_position if player else Vector3.ZERO
+	for i in 20:
+		var q := p.lerp(Vector3(c.x, p.y, c.z), i / 20.0)
+		if rig.inside(q, 0.1):
+			return q
+	return Vector3(c.x, p.y, c.z)
+
+
+func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
+	var t2 := t * t
+	var t3 := t2 * t
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+
+
+func _cine_camera(t: float) -> void:
+	var n := cine_keys.size()
+	var u := clampf(t / CINE_LEN, 0.0, 1.0)
+	u = u * u * (3.0 - 2.0 * u) * 0.35 + u * 0.65         # мягкий старт и финиш
+	var f := u * (n - 1)
+	var i := mini(int(f), n - 2)
+	var lt := f - i
+	var P := func(k: int) -> Vector3: return cine_keys[clampi(k, 0, n - 1)][0]
+	var L := func(k: int) -> Vector3: return cine_keys[clampi(k, 0, n - 1)][1]
+	rig.cine_pos = _catmull(P.call(i - 1), P.call(i), P.call(i + 1), P.call(i + 2), lt)
+	rig.cine_look = _catmull(L.call(i - 1), L.call(i), L.call(i + 1), L.call(i + 2), lt)
+	rig.cine_fov = lerpf(50.0, 62.0, u)
+
+
+func _start_cinematic() -> void:
+	_intro_started = true
+	cine_t = 0.0
+	playing = false
+	touch.set_visible_controls(false)
+	player.controls_enabled = false
+	rig.set_mode(CameraRig.Mode.CINEMATIC)
+	if ui.loading.visible:
+		ui.hide_loading(1.2)
+	var tw := create_tween()
+	tw.tween_property(music_load, "volume_db", -40.0, 1.6)
+	tw.tween_callback(music_load.stop)
+	music_cine.volume_db = 0.0
+	music_cine.play()
+	amb_player.stop()
+	ui.start_cinematic()
+
+
+func _skip_cinematic() -> void:
+	if cine_t > 0.6:
+		_end_cinematic()
+
+
+func _end_cinematic() -> void:
+	if cine_t < 0.0:
+		return
+	cine_t = -1.0
+	var tw := create_tween()
+	tw.tween_property(music_cine, "volume_db", -40.0, 1.4)
+	tw.tween_callback(music_cine.stop)
+	amb_player.volume_db = -30.0
+	amb_player.play()
+	create_tween().tween_property(amb_player, "volume_db", -14.0, 2.0)
+	ui.end_cinematic()
+	# плавный переход к орбитальной камере
+	rig.yaw = player.facing + PI
+	rig.pitch = -0.2
+	rig.cur_len = rig.cine_pos.distance_to(player.global_position + Vector3(0, 1.48, 0))
+	rig.global_position = player.global_position + Vector3(0, 1.48, 0)
+	rig.set_mode(CameraRig.Mode.ORBIT)
+	if ui.in_game:
+		ui.show_menu(true)
+		get_tree().paused = true
+	else:
+		ui.show_menu(false)
+
+
+func _replay_intro() -> void:
+	if cine_t >= 0.0:
+		return
+	get_tree().paused = false
+	ui.menu.hide()
+	ui.hud.hide()
+	_prepare_cinematic()
+	_start_cinematic()
 
 
 # ------------------------------------------------------------------ ввод
@@ -259,22 +437,23 @@ func _setup_camera() -> void:
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.target = player
-	rig.arm.add_excluded_object(player.get_rid())
+	rig.exclude.clear()
+	rig.exclude.append(player.get_rid())
+	rig.world_scale = current_scale
 
 
 func _set_camera_mode(i: int) -> void:
 	var modes := [CameraRig.Mode.THIRD, CameraRig.Mode.FIRST, CameraRig.Mode.TOP]
+	if cine_t >= 0.0 or not _intro_started:
+		return
 	rig.set_mode(modes[i] if playing else CameraRig.Mode.ORBIT)
 	player.set_first_person(playing and i == 1)
-	var top := playing and i == 2
-	for mi in upper_meshes:
-		mi.visible = not top
 
 
 func _cycle_camera() -> void:
 	var i := (Settings.camera_mode + 1) % 3
 	Settings.set_value("camera_mode", i)
-	ui.toast(["Камера: от третьего лица", "Камера: от первого лица", "Камера: вид сверху"][i], 1.2)
+	ui.toast(["Камера: от третьего лица", "Камера: от первого лица", "Камера: с высоты"][i], 1.2)
 
 
 # ------------------------------------------------------------------ день / ночь
@@ -423,9 +602,21 @@ func _pause() -> void:
 	get_tree().paused = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not _loaded:
+		_poll_loading(delta)
+		return
 	if player == null:
 		return
+	if cine_t >= 0.0:
+		var prev := cine_t
+		cine_t += delta
+		_cine_camera(cine_t)
+		if prev < 7.0 and cine_t >= 7.0 and player.playback:
+			player._talk_time = 0.0
+			player.playback.travel("talk")
+		if cine_t >= CINE_LEN:
+			_end_cinematic()
 	if playing:
 		var kb := Input.get_vector("move_left", "move_right", "move_back", "move_forward")
 		var mv: Vector2 = touch.move_vec if touch.move_vec.length() > 0.0 else kb
@@ -445,7 +636,7 @@ func _shot(name: String) -> void:
 	if dir == "":
 		dir = "user://"
 	img.save_png(dir.path_join(name + ".png"))
-	print("AUTOTEST shot ", name, " fps=", Engine.get_frames_per_second(), " pos=", player.global_position)
+	print("AUTOTEST shot ", name, " fps=", Engine.get_frames_per_second(), " pos=", player.global_position if player else Vector3.ZERO)
 
 
 func _wait(t: float) -> void:
@@ -453,44 +644,67 @@ func _wait(t: float) -> void:
 
 
 func _run_autotest() -> void:
-	await _wait(1.5)
-	await _shot("01_menu")
+	for k in cine_keys:
+		print("AUTOTEST cine key ", k[0], " inside=", rig.inside(k[0], 0.05))
+	await _wait(0.2)
+	await _shot("00_cine_start")
+	await _wait(2.2)
+	await _shot("01_cine_credit1")
+	await _wait(2.6)
+	await _shot("02_cine_putin")
+	while cine_t >= 0.0 and cine_t < 7.35:
+		await get_tree().process_frame
+	await _shot("03_cine_title")
+	while cine_t >= 0.0 and cine_t < 9.2:
+		await get_tree().process_frame
+	await _shot("04_cine_end")
+	_skip_cinematic()
+	await _wait(1.0)
+	await _shot("05_menu")
 	_on_play()
 	await _wait(1.0)
-	await _shot("02_third")
+	await _shot("06_third")
 	var p0: Vector3 = player.global_position
 	touch.move_vec = Vector2(0, 1)
-	await _wait(1.5)
-	await _shot("03_walk")
-	touch.move_vec = Vector2(0, 1)
-	player.sprint = true
 	await _wait(1.2)
-	await _shot("04_run")
+	await _shot("07_walk")
+	player.sprint = true
+	await _wait(1.0)
+	await _shot("08_run")
 	player.sprint = false
 	touch.move_vec = Vector2.ZERO
 	print("AUTOTEST moved ", p0.distance_to(player.global_position), " m, on_floor=", player.is_on_floor())
+	# камера у стены: развернуть камеру назад, проверить что внутри
+	for a in 8:
+		rig.look(PI / 4.0, 0.0)
+		await _wait(0.25)
+		print("AUTOTEST cam yaw ", rig.yaw, " inside=", rig.inside(rig.cam.global_position, 0.0), " len=", rig.cur_len)
+	await _shot("09_cam_wall")
 	player.try_jump()
-	await _wait(0.45)
-	print("AUTOTEST jump y=", player.global_position.y)
-	await _shot("05_jump")
-	await _wait(1.0)
-	rig.look(2.4, 0.0)
-	await _wait(0.6)
-	await _shot("06_turn")
-	Settings.set_value("camera_mode", 1)
-	await _wait(0.8)
-	await _shot("07_first")
+	await _wait(1.1)
+	await _shot("10_jump")
+	await _wait(1.2)
 	Settings.set_value("camera_mode", 2)
 	await _wait(1.0)
-	await _shot("08_top")
+	print("AUTOTEST top cam ", rig.cam.global_position, " inside=", rig.inside(rig.cam.global_position, 0.0))
+	await _shot("11_top")
+	Settings.set_value("camera_mode", 1)
+	await _wait(0.8)
+	await _shot("12_first")
 	Settings.set_value("camera_mode", 0)
 	Settings.set_value("lights_on", false)
 	await _wait(0.8)
-	await _shot("09_night")
+	await _shot("13_night")
 	Settings.set_value("lights_on", true)
 	_pause()
 	ui.open_settings()
 	await _wait(0.6)
-	await _shot("10_settings")
+	await _shot("14_settings_gfx")
+	ui._show_tab(1)
+	await _wait(0.3)
+	await _shot("15_settings_cam")
+	ui._show_tab(3)
+	await _wait(0.3)
+	await _shot("16_settings_sound")
 	print("AUTOTEST done")
 	get_tree().quit()

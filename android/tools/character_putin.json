@@ -1,0 +1,6 @@
+{"src":"/home/user/.cache/human","out":"/home/user/.cache/human/out_putin.glb",
+ "morphs":{"gender_male":1.0,"age_old":0.62,"height_short":0.32,"weight_max":0.12,"muscle_max":0.08,
+   "face_forehead_incr":0.55,"face_cheekbones_incr":0.45,"face_eye_size_decr":0.35,"face_lips_decr":0.55,
+   "face_jaw_width_decr":0.15,"face_chin_incr":0.25,"face_nose_width_decr":0.15,"face_mouth_width_decr":0.2,"face_eye_tilt_incr":0.2},
+ "clothes":["shirt","jacket","jeans","shoes"],"hair":"hair_short02.glb","hairColor":"#8c7d6c",
+ "colors":{"shirt":"#f2f2f0","jacket":"#1f2533","jeans":"#1e2128","shoes":"#18181a"}}

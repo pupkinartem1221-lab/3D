@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://us7y5nv6jcnr"
-path.s3tc="res://.godot/imported/player_hair_short02.png-bf8398bb8d0b34ca10ff6a3359592568.s3tc.ctex"
-path.etc2="res://.godot/imported/player_hair_short02.png-bf8398bb8d0b34ca10ff6a3359592568.etc2.ctex"
+path="res://.godot/imported/player_hair_short02.png-bf8398bb8d0b34ca10ff6a3359592568.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "bd891b8a78d2d484b0e78f14e972f73a"
@@ -16,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/character/player_hair_short02.png"
-dest_files=["res://.godot/imported/player_hair_short02.png-bf8398bb8d0b34ca10ff6a3359592568.s3tc.ctex", "res://.godot/imported/player_hair_short02.png-bf8398bb8d0b34ca10ff6a3359592568.etc2.ctex"]
+dest_files=["res://.godot/imported/player_hair_short02.png-bf8398bb8d0b34ca10ff6a3359592568.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

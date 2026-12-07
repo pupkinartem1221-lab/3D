@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bi7lo81urh5yv"
-path.s3tc="res://.godot/imported/player_eye.jpg-e033f0b1f0220ba87dff6f641d8442a0.s3tc.ctex"
-path.etc2="res://.godot/imported/player_eye.jpg-e033f0b1f0220ba87dff6f641d8442a0.etc2.ctex"
+path="res://.godot/imported/player_eye.jpg-e033f0b1f0220ba87dff6f641d8442a0.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "2e180e982738f890053c19825fedb5fd"
@@ -16,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/character/player_eye.jpg"
-dest_files=["res://.godot/imported/player_eye.jpg-e033f0b1f0220ba87dff6f641d8442a0.s3tc.ctex", "res://.godot/imported/player_eye.jpg-e033f0b1f0220ba87dff6f641d8442a0.etc2.ctex"]
+dest_files=["res://.godot/imported/player_eye.jpg-e033f0b1f0220ba87dff6f641d8442a0.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

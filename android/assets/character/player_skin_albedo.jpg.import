@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dd4woowpwh1sx"
-path.s3tc="res://.godot/imported/player_skin_albedo.jpg-d006384bb4dac6fce458a61e3ea37377.s3tc.ctex"
-path.etc2="res://.godot/imported/player_skin_albedo.jpg-d006384bb4dac6fce458a61e3ea37377.etc2.ctex"
+path="res://.godot/imported/player_skin_albedo.jpg-d006384bb4dac6fce458a61e3ea37377.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "6607ad72e4c4c2631e3db67f66eef922"
@@ -16,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/character/player_skin_albedo.jpg"
-dest_files=["res://.godot/imported/player_skin_albedo.jpg-d006384bb4dac6fce458a61e3ea37377.s3tc.ctex", "res://.godot/imported/player_skin_albedo.jpg-d006384bb4dac6fce458a61e3ea37377.etc2.ctex"]
+dest_files=["res://.godot/imported/player_skin_albedo.jpg-d006384bb4dac6fce458a61e3ea37377.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
